@@ -87,6 +87,17 @@ config.py   全局配置与常量
 
 构建依赖见 `requirements-build.txt`；首次验证流程时可把 `lto` 设为 `false` 以缩短时间。
 
+## 下载与代码签名
+
+Windows 构建发布在 GitHub Releases：
+
+https://github.com/liruionly/TingXue/releases
+
+Windows 发布包计划由 **SignPath Foundation** 提供免费代码签名。在审核通过前，
+Release 中的 exe 为未签名版本；签名完成后会替换为已签名构建。
+
+隐私说明见 [PRIVACY.md](PRIVACY.md)。
+
 ## 许可
 
 本项目以 **GPL-3.0-only** 发布，完整文本见 [LICENSE](LICENSE)。
