@@ -27,6 +27,7 @@ jobs:
       SIGNPATH_PROJECT_SLUG: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
       SIGNPATH_SIGNING_POLICY_SLUG: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
       SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: ${{ secrets.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+      SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION_SLUG: ${{ secrets.SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION_SLUG }}
 
     steps:
       - name: Checkout
@@ -136,5 +137,67 @@ jobs:
         with:
           name: TingXue-signed
           path: signed/**
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Use signed exe in installer when available
+        shell: pwsh
+        run: |
+          $signedExe = Get-ChildItem -Path "signed" -Filter "TingXue.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($signedExe) {
+            Copy-Item $signedExe.FullName "Out1/TingXue.dist/TingXue.exe" -Force
+            Write-Host "installer will use signed exe: $($signedExe.FullName)"
+          } else {
+            Write-Warning "no signed exe found; installer will contain the unsigned exe"
+          }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "$env:ISCC" "installer\TingXue.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = "Out1\installer\TingXue-Setup-2.10.0.exe"
+          if (-not (Test-Path $setup)) { throw "missing $setup" }
+          Get-Item $setup | Select-Object FullName, Length
+          Get-FileHash $setup -Algorithm SHA256 | Format-List
+
+      - name: Upload unsigned installer
+        id: upload_installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: TingXue-Setup-unsigned
+          path: Out1/installer/TingXue-Setup-2.10.0.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Submit SignPath installer signing request
+        id: signpath_installer
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION_SLUG != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ env.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ env.SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload_installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-installer
+
+      - name: Upload signed installer
+        if: steps.signpath_installer.outputs.signing-request-id != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: TingXue-Setup-signed
+          path: signed-installer/**
           if-no-files-found: error
           retention-days: 7

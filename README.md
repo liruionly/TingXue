@@ -78,12 +78,15 @@ config.py   全局配置与常量
 
 ### CI 构建（GitHub Actions）
 
-`.github/workflows/build.yml` 可手动触发，默认开启 LTO，产物为未签名的 `TingXue.exe`：
+`.github/workflows/build.yml` 可手动触发，默认开启 LTO，产物为：
 
-- 未配置 SignPath secrets 时：只上传 `TingXue-unsigned`；
+- `TingXue.exe`（Nuitka standalone 主程序）；
+- `TingXue-Setup-<version>.exe`（Inno Setup 安装包，按当前用户安装，不注册文件关联）；
+- 未配置 SignPath secrets 时，上传 `TingXue-unsigned` 和 `TingXue-Setup-unsigned`；
 - 配置 `SIGNPATH_API_TOKEN`、`SIGNPATH_ORGANIZATION_ID`、`SIGNPATH_PROJECT_SLUG`、
   `SIGNPATH_SIGNING_POLICY_SLUG`、`SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` 后：
-  自动提交签名，并上传 `TingXue-signed`。
+  先签主程序，再签安装包；对应上传 `TingXue-signed` 和 `TingXue-Setup-signed`。
+- 安装包签名使用独立的 `SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION_SLUG`。
 
 构建依赖见 `requirements-build.txt`；首次验证流程时可把 `lto` 设为 `false` 以缩短时间。
 
@@ -109,4 +112,4 @@ libmpv 与 FFmpeg 的完整许可文本分别在 `bin/libmpv-licenses/` 与 `bin
 
 - 本仓库不包含任何音乐内容，也不提供音源脚本或破解服务；
 - 在线音乐功能需要用户自行提供合法取得的音源脚本，并遵守相应平台的服务条款；
-- 请仅对自己合法拥有的音频文件使用格式转换 / 解密等功能，尊重版权。
+- 请仅对自己合法拥有的音频文件使用格式转换等功能，尊重版权。
