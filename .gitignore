@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 运行时配置 / 日志 / 用户数据
+TingXue_Config.json*
+TingXue_Log.txt
+TingXue_Bridge.txt
+TingXue_Artists.json
+MusicPlayer_Config.json*
+MusicPlayer_Log.txt
+MusicPlayer.spec.bak
+lx_url_cache.json
+lx_audio_cache.json
+lyric_search_cache.json
+local_view.json
+ai_usage.json
+cover_memory.json
+current_list.json
+custom_lists.json
+downloads.json
+online_favorites.json
+online_history.json
+online_playlists.json
+radio_affinity.json
+recommend_cache.json
+
+# 运行时缓存目录
+cache/
+cover_memory/
+lx_audio_cache/
+stream_cache/
+editor/waveforms/
+download/
+
+# 大体积 / 非源码依赖
+bin/node/
+models/*.onnx
+_mpvbuild/
+_refs/
+backup/
+build/
+dist/
+_stem_verify/
+_avpatch/
+.spec/
+.trae/
+icon_proposals/
+*.zip
+*.log
+
+# 第三方音源脚本（不随仓库分发；用户自行提供）
+tools/lx-source-bridge/sources/*.js
+tools/lx-source-bridge/sources/config.json
+tools/lx-source-bridge/sources/_priority.json
+tools/lx-source-bridge/sources/_rank.json
+
+# 系统
+Thumbs.db
+.DS_Store

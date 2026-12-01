@@ -1,0 +1,5 @@
+libmpv embeds the Mozilla CA certificate store (patches/ffmpeg/embed_cacert/
+cacert.pem of libmpv-scripts, from https://curl.se/docs/caextract.html), made
+from Mozilla's certdata.txt. That data is subject to the terms of the Mozilla
+Public License, v. 2.0: https://mozilla.org/MPL/2.0/. Its source is the
+cacert.pem at the libmpv-scripts commit named in README.txt.
