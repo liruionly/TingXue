@@ -6,6 +6,8 @@ FFmpeg 负责音频转码与剪辑。项目原本是一个单窗口的本地播�
 
 > 当前仓库是**源码仓库**：包含可运行的 Python 代码和两个运行时依赖
 > （`bin/ffmpeg.exe`、`bin/libmpv-2.dll`），不包含用户数据、第三方音源脚本和 AI 模型。
+>
+> 设计取向：本地优先、无账号、无遥测；在线功能是可选的，且不随仓库分发任何音源脚本。
 
 ## 主要功能
 
@@ -17,8 +19,25 @@ FFmpeg 负责音频转码与剪辑。项目原本是一个单窗口的本地播�
 - LRC 歌词、歌词搜索与替换、桌面歌词
 - 封面显示与内嵌封面写入
 - 音频工作台：波形、片段剪辑、音量调整、格式转换
-- 在线音乐（可选）：需要自行提供合法的洛雪 userApi 音源脚本
+- 在线音源编排（可选）：不内置脚本；用户导入自己合法取得的 LX userApi 兼容 JS 音源，应用做健康探测、成功率/耗时排序、失败自动切换、限流与总预算控制
 - 音乐下载与本地缓存
+
+## 工程亮点
+
+- **音频专用 FFmpeg**：约 8 MB 的 LGPL 静态构建（无 FDK），覆盖 MP3 / FLAC / AAC / ALAC / APE / WavPack / DSD 等，转码与剪辑共用。
+- **libmpv + PCM tap**：真实 FFT 频谱；播放核心不提供抽头时自动降级，不影响播放。
+- **多级容错**：在线取址最多 20 步、45 秒总预算、同址去重、失败源冷却、缓存失效；对公共接口做令牌桶限流。
+- **统一音频链**：10 段均衡器、左右平衡、动态音量、起播淡入合并为一条 `af`，减少重复处理。
+- **本地优先**：无账号、无遥测；配置、缓存、歌词都在本机；便携版和安装包并存。
+
+## English overview
+
+TingXue is a local-first Windows music player built with Python, PySide6, libmpv and
+FFmpeg. It supports local playback, playlists, LRC lyrics, cover art, a 10-band equalizer,
+real-time spectrum, an audio workstation (waveform, clip, convert), and optional
+user-supplied LX userApi-compatible provider scripts with health probing, ranking,
+fallback and rate limiting. No accounts, no telemetry, no bundled music or provider
+scripts. Licensed under GPL-3.0-only.
 
 ## 运行环境
 
