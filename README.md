@@ -76,6 +76,17 @@ config.py   全局配置与常量
 发布版使用 Nuitka Standalone + LTO 构建；`MusicPlayer.spec` 仅作为 PyInstaller 参考配方保留。
 运行源码不需要构建步骤。
 
+### CI 构建（GitHub Actions）
+
+`.github/workflows/build.yml` 可手动触发，默认开启 LTO，产物为未签名的 `TingXue.exe`：
+
+- 未配置 SignPath secrets 时：只上传 `TingXue-unsigned`；
+- 配置 `SIGNPATH_API_TOKEN`、`SIGNPATH_ORGANIZATION_ID`、`SIGNPATH_PROJECT_SLUG`、
+  `SIGNPATH_SIGNING_POLICY_SLUG`、`SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` 后：
+  自动提交签名，并上传 `TingXue-signed`。
+
+构建依赖见 `requirements-build.txt`；首次验证流程时可把 `lto` 设为 `false` 以缩短时间。
+
 ## 许可
 
 本项目以 **GPL-3.0-only** 发布，完整文本见 [LICENSE](LICENSE)。

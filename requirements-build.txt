@@ -1,0 +1,5 @@
+-r requirements.txt
+
+Nuitka==4.0.8
+zstandard==0.25.0
+pefile==2024.8.26

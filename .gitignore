@@ -42,6 +42,8 @@ _refs/
 backup/
 build/
 dist/
+Out1/
+signed/
 _stem_verify/
 _avpatch/
 .spec/

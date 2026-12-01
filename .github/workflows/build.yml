@@ -1,0 +1,140 @@
+name: build-windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      lto:
+        description: "启用 Nuitka LTO（较慢，与正式发布一致）"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    env:
+      PYTHONUTF8: "1"
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_PROJECT_SLUG: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+      SIGNPATH_SIGNING_POLICY_SLUG: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+      SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: ${{ secrets.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-build.txt
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+
+      - name: Prepare icon resources
+        shell: pwsh
+        run: |
+          if (Test-Path "assets/Icons") {
+            python tools/make_icon_rcc.py assets/Icons assets/icons.rcc
+            if ($LASTEXITCODE -eq 0) {
+              Remove-Item "assets/Icons" -Recurse -Force
+            }
+          }
+          if (-not (Test-Path "assets/icons.rcc")) {
+            throw "assets/icons.rcc was not generated"
+          }
+
+      - name: Build TingXue.exe
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = "$PWD;$PWD\core;$PWD\ui"
+          if ("${{ inputs.lto }}" -eq "true") { $lto = "yes" } else { $lto = "no" }
+
+          $nuitkaArgs = @(
+            "-m", "nuitka", "--standalone",
+            "--experimental=force-dependencies-pefile",
+            "--windows-console-mode=disable",
+            "--windows-icon-from-ico=MusicPlayer.ico",
+            "--enable-plugin=pyside6",
+            "--lto=$lto",
+            "--include-qt-plugins=multimedia",
+            "--python-flag=-O",
+            "--no-deployment-flag=self-execution",
+            "--remove-output",
+            "--output-dir=Out1",
+            "--output-folder-name=TingXue",
+            "--output-filename=TingXue.exe",
+            "--jobs=4",
+            "--assume-yes-for-downloads",
+            "--include-data-dir=assets=assets",
+            "--include-data-dir=tools=tools",
+            "--include-data-dir=bin=bin",
+            "--include-data-files=bin/ffmpeg.exe=bin/ffmpeg.exe",
+            "--include-data-files=bin/libmpv-2.dll=bin/libmpv-2.dll",
+            "--include-module=onnxruntime",
+            "--include-package=onnxruntime.capi",
+            "--include-package=winrt",
+            "--include-package-data=winrt",
+            "--windows-company-name=TingXue",
+            "--windows-product-name=TingXue",
+            "--windows-file-description=TingXue - Music Player",
+            "--windows-file-version=2.0.10.0",
+            "--windows-product-version=2.0.10.0",
+            "main.py"
+          )
+
+          python @nuitkaArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $exe = "Out1/TingXue.dist/TingXue.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          Get-Item $exe | Select-Object FullName, Length
+          Get-FileHash $exe -Algorithm SHA256 | Format-List
+
+      - name: Upload unsigned exe
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: TingXue-unsigned
+          path: Out1/TingXue.dist/TingXue.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Submit SignPath signing request
+        id: signpath
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ env.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ env.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Upload signed exe
+        if: steps.signpath.outputs.signing-request-id != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: TingXue-signed
+          path: signed/**
+          if-no-files-found: error
+          retention-days: 7
